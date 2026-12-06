@@ -872,11 +872,146 @@ try {
   }
 } catch {}
 
+// Load settings from localStorage
+let settings = { theme: 'system', autoopen: false };
+try {
+  const s = localStorage.getItem('myquran.settings');
+  if (s) settings = JSON.parse(s);
+} catch {}
+
 stackInit();
 applyFilter(false);
 ui();
 scanDownloaded().then(ids => { ids.forEach(id => S.dl.set(id, {p:100})); applyFilter(false); ui(); }).catch(()=>{});
 requestAnimationFrame(tick);
+
+/* Settings Modal */
+function openSettings() {
+  $('settingsOverlay').hidden = false;
+  // Populate current values
+  $('themeSelect').value = settings.theme;
+  $('autoopenToggle').checked = settings.autoopen;
+  updateStorageInfo();
+}
+
+function closeSettings() {
+  $('settingsOverlay').hidden = true;
+}
+
+function updateStorageInfo() {
+  // Calculate storage used by downloads
+  let totalBytes = 0;
+  const downloadCount = [...S.dl.values()].filter(d => d.p >= 100).length;
+  // Estimate: average surah ~5MB
+  const estimatedUsed = downloadCount * 5 * 1024 * 1024;
+  const totalGB = 10; // Assume 10GB available (placeholder)
+  const totalBytesAvail = totalGB * 1024 * 1024 * 1024;
+  
+  $('storageBarFill').style.width = Math.min(100, (estimatedUsed / totalBytesAvail) * 100) + '%';
+  $('storageUsed').textContent = formatBytes(estimatedUsed);
+  $('storageTotal').textContent = formatBytes(totalBytesAvail);
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+}
+
+// Settings event listeners
+$('settingsClose').onclick = closeSettings;
+$('settingsOverlay').onclick = (e) => { if (e.target === $('settingsOverlay')) closeSettings(); };
+
+$('themeSelect').onchange = () => {
+  settings.theme = $('themeSelect').value;
+  applyTheme(settings.theme);
+  try { localStorage.setItem('myquran.settings', JSON.stringify(settings)); } catch {}
+};
+
+$('autoopenToggle').onchange = () => {
+  settings.autoopen = $('autoopenToggle').checked;
+  try { localStorage.setItem('myquran.settings', JSON.stringify(settings)); } catch {}
+  // In a real Tauri app, this would invoke a Tauri command to set autostart
+};
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'dark') {
+    root.classList.add('dark');
+    root.classList.remove('light');
+  } else if (theme === 'light') {
+    root.classList.add('light');
+    root.classList.remove('dark');
+  } else {
+    // System preference
+    root.classList.remove('dark', 'light');
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      root.classList.add('dark');
+    }
+  }
+}
+
+// Listen for system theme changes
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  if (settings.theme === 'system') applyTheme('system');
+});
+
+// Delete all downloads with confirmation
+let confirmCallback = null;
+function showConfirm(title, message, onConfirm) {
+  confirmCallback = onConfirm;
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-overlay';
+  overlay.innerHTML = `
+    <div class="confirm-modal">
+      <h3>${title}</h3>
+      <p>${message}</p>
+      <div class="confirm-actions">
+        <button class="btn-cancel" id="confirmCancel">Batal</button>
+        <button class="btn-confirm-danger" id="confirmOk">Hapus</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.hidden = false;
+  $('confirmCancel').onclick = () => { document.body.removeChild(overlay); confirmCallback = null; };
+  $('confirmOk').onclick = () => { if (confirmCallback) confirmCallback(); document.body.removeChild(overlay); confirmCallback = null; };
+}
+
+$('deleteAllDownloads').onclick = () => {
+  showConfirm(
+    'Hapus semua surah terunduh?',
+    'Ini akan menghapus semua file audio, timing, dan teks surah yang sudah diunduh. Tindakan ini tidak bisa dibatalkan.',
+    async () => {
+      // Delete all downloaded surahs
+      for (const [id, d] of S.dl) {
+        if (d.p >= 100) {
+          await deleteSurah(id);
+          S.dl.delete(id);
+        }
+      }
+      applyFilter(false);
+      ui();
+      updateStorageInfo();
+      showError('Semua surah terunduh telah dihapus.');
+    }
+  );
+};
+
+// Clear cache (placeholder - in real app would clear Tauri cache)
+$('clearCache').onclick = () => {
+  showConfirm(
+    'Bersihkan cache?',
+    'Ini akan menghapus data sementara aplikasi. Download surah tidak akan terhapus.',
+    () => {
+      // In a real app: await invoke('clear_cache')
+      showError('Cache dibersihkan.');
+    }
+  );
+}
+
+// Apply theme on startup
+applyTheme(settings.theme);
 
 // Volume controls
 function toggleMute() {

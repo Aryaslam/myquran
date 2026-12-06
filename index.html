@@ -46,6 +46,84 @@
   </div>
 </main>
 
+<!-- Settings Modal -->
+<div class="settings-overlay" id="settingsOverlay" role="dialog" aria-modal="true" hidden>
+  <div class="settings-modal">
+    <div class="settings-header">
+      <h2>Pengaturan</h2>
+      <button class="settings-close" id="settingsClose" aria-label="Tutup pengaturan"></button>
+    </div>
+    <div class="settings-content">
+      <!-- Appearance Section -->
+      <section class="settings-section">
+        <h3>Tampilan</h3>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>Tema</label>
+            <span class="setting-desc">Pilih tema aplikasi</span>
+          </div>
+          <div class="setting-control">
+            <select id="themeSelect">
+              <option value="system">Sistem</option>
+              <option value="dark">Gelap</option>
+              <option value="light">Terang</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- System Section -->
+      <section class="settings-section">
+        <h3>Sistem</h3>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>Buka otomatis saat startup</label>
+            <span class="setting-desc">Jalankan aplikasi saat komputer menyala</span>
+          </div>
+          <div class="setting-control">
+            <label class="toggle">
+              <input type="checkbox" id="autoopenToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Storage Section -->
+      <section class="settings-section">
+        <h3>Penyimpanan</h3>
+        <div class="storage-info">
+          <div class="storage-bar">
+            <div class="storage-bar-fill" id="storageBarFill"></div>
+          </div>
+          <div class="storage-stats">
+            <span id="storageUsed">0 MB</span>
+            <span id="storageTotal">0 MB</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>Hapus semua surah terunduh</label>
+            <span class="setting-desc">Menghapus file audio, timing, dan teks</span>
+          </div>
+          <div class="setting-control">
+            <button class="btn-danger" id="deleteAllDownloads">Hapus Semua</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>Bersihkan cache</label>
+            <span class="setting-desc">Menghapus data sementara</span>
+          </div>
+          <div class="setting-control">
+            <button class="btn-danger" id="clearCache">Bersihkan</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <!-- Context Menu -->
 <div class="context-menu" id="contextMenu" role="menu">
   <div class="context-menu-item" data-action="play">
