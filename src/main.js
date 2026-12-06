@@ -793,6 +793,7 @@ $('trTog').onclick=()=>{
 };
 // Downloading panel close
 $('downloadingClose').onclick=()=>{};
+$('downloadingClose').innerHTML=ic('chev');
 lyIn.addEventListener('click',e=>{
   const l=e.target.closest('.ly');if(!l)return;
   const lineIdx = +l.dataset.i;
