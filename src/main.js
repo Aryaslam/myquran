@@ -138,6 +138,7 @@ const P={
  bookF:'<path d="M6 4h12v16.5l-6-4.5-6 4.5z" fill="currentColor"/>',
  lyr:'<path d="M4 6h16M4 12h16M4 18h9"/>',
  down:'<path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/>',
+ info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
  chev:'<path d="M6 9l6 6 6-6"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
@@ -150,8 +151,8 @@ const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%6
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const norm=s=>String(s).toLowerCase().replace(/[\u064b-\u065f\u0670]/g,'').replace(/[^a-z0-9\u0600-\u06ff]/g,'');
 
-const S={cur:-1,t:0,dur:0,playing:false,lines:[],book:new Set(),dl:new Map(),offline:false,tab:'all',q:'',lyr:false,idx:-1,drag:false,last:performance.now()};
-const list=$('list'),hint=$('hint'),empty=$('empty'),lyIn=$('lyIn'),lyrics=$('lyrics'),stage=$('stage'),player=$('player'),mini=$('mini'),seek=$('seek');
+const S={cur:-1,t:0,dur:0,playing:false,lines:[],book:new Set(),dl:new Map(),offline:false,tab:'all',q:'',lyr:false,idx:-1,drag:false,last:performance.now(),ctxTarget:-1,expandedCard:-1};
+const list=$('list'),hint=$('hint'),empty=$('empty'),lyIn=$('lyIn'),lyrics=$('lyrics'),stage=$('stage'),player=$('player'),mini=$('mini'),seek=$('seek'),ctxMenu=$('contextMenu'),ctxPlayIcon=$('ctxPlayIcon');
 let collapsed=true,settled=false;
 
 // Audio element
@@ -168,7 +169,8 @@ audio.volume = volume;
 const els=SURAH.map((s,i)=>{
   const d=document.createElement('div');
   d.className='card';d.dataset.i=i;
-  d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div>`;
+  const desc = s.a; // using Arabic name as placeholder for description
+    d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div><div class="card-desc-wrapper"><div class="card-desc"><div class="card-desc-header"><span class="card-desc-title">${s.n} (${s.a})</span><span class="card-desc-sub">${s.m} · Surah ${s.id}</span></div><div class="card-desc-meta"><div class="meta-row"><span class="meta-label">Arti</span><span class="meta-value">${s.m}</span></div><div class="meta-row"><span class="meta-label">Turun</span><span class="meta-value">${s.id <= 86 ? 'Mekah' : 'Madinah'}</span></div><div class="meta-row"><span class="meta-label">Ayat</span><span class="meta-value">${s.c}</span></div><div class="meta-row"><span class="meta-label">Nomor</span><span class="meta-value">${s.id}</span></div></div><div class="card-desc-text">Surah ${s.n} (${s.a}) terdiri dari ${s.c} ayat. ${s.m}.</div><div class="card-desc-close">${ic('chev')} Tutup</div></div></div>`;
   list.appendChild(d);return d;
 });
 
@@ -440,7 +442,20 @@ async function play(i) {
 
 function toggle() {
   if (S.cur < 0) return;
-  if (S.playing) audio.pause(); else audio.play().catch(e => { if (e.name !== 'AbortError') showError('Terjadi kesalahan saat memutar audio.'); });
+  // Immediate UI update for responsive feel
+  const wasPlaying = S.playing;
+  S.playing = !S.playing;
+  ui();
+  
+  if (wasPlaying) {
+    audio.pause();
+  } else {
+    audio.play().catch(e => { 
+      S.playing = false;
+      ui();
+      if (e.name !== 'AbortError') showError('Terjadi kesalahan saat memutar audio.'); 
+    });
+  }
 }
 
 function next() {
@@ -550,9 +565,114 @@ async function startDl(id) {
 /* events */
 list.addEventListener('click',e=>{
   if(collapsed){expand(true);return}
+  // Ignore clicks on interactive elements inside card (close button, etc.)
+  if(e.target.closest('.card-desc-close') || e.target.closest('.card-desc')){
+    return;
+  }
   const c=e.target.closest('.card');if(!c)return;
   const i=+c.dataset.i;
   if(i===S.cur)toggle();else play(i);
+});
+
+// Context menu event
+list.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const c=e.target.closest('.card');if(!c)return;
+  const i=+c.dataset.i;
+  S.ctxTarget=i;
+  showContextMenu(e.clientX, e.clientY);
+});
+
+function showContextMenu(x,y){
+  const rect=ctxMenu.getBoundingClientRect();
+  const vw=window.innerWidth, vh=window.innerHeight;
+  let left=Math.min(x, vw-rect.width-16);
+  let top=Math.min(y, vh-rect.height-16);
+  ctxMenu.style.left=left+'px';
+  ctxMenu.style.top=top+'px';
+  // Reset animation by forcing reflow
+  ctxMenu.classList.remove('show');
+  ctxMenu.offsetHeight; // force reflow
+  ctxMenu.classList.add('show');
+  
+  // Update play/pause icon
+  const s=SURAH[S.ctxTarget];
+  const isPlaying=S.cur===S.ctxTarget && S.playing;
+  ctxPlayIcon.innerHTML=ic(isPlaying?'pause':'play');
+  ctxMenu.querySelector('[data-action="play"] .context-menu-label').textContent=isPlaying?'Jeda':'Putar';
+}
+
+function hideContextMenu(){
+  ctxMenu.classList.remove('show');
+  S.ctxTarget=-1;
+}
+
+ctxMenu.addEventListener('click',e=>{
+  const item=e.target.closest('.context-menu-item'); if(!item) return;
+  const action=item.dataset.action;
+  const targetIdx=S.ctxTarget;
+  hideContextMenu();
+  
+  if(action==='play'){
+    if(S.cur===targetIdx){
+      // Same surah - toggle play/pause
+      if(S.playing){
+        audio.pause();
+      }else{
+        audio.play().catch(e => { if (e.name !== 'AbortError') showError('Terjadi kesalahan saat memutar audio.'); });
+      }
+    }else{
+      // Different surah - load and play
+      play(targetIdx);
+    }
+  }else if(action==='download'){
+    if(targetIdx>=0) startDl(SURAH[targetIdx].id);
+  }else if(action==='description'){
+    toggleDescription(targetIdx);
+  }
+});
+
+function toggleDescription(idx){
+  if(S.expandedCard===idx){
+    collapseDescription();
+    return;
+  }
+  collapseDescription();
+  S.expandedCard=idx;
+  const card=els[idx];
+  if(card){
+    card.classList.add('expanded');
+    // Scroll into view if needed
+    card.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+
+function collapseDescription(){
+  if(S.expandedCard===-1) return;
+  const card=els[S.expandedCard];
+  if(card) card.classList.remove('expanded');
+  S.expandedCard=-1;
+}
+
+// Close context menu on outside click or Escape
+document.addEventListener('click',e=>{
+  // Handle description close button - stop propagation to prevent triggering card click
+  const closeBtn=e.target.closest('.card-desc-close');
+  if(closeBtn){
+    e.stopPropagation();
+    collapseDescription();
+    return;
+  }
+  if(!ctxMenu.contains(e.target) && !e.target.closest('.card')){
+    hideContextMenu();
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    hideContextMenu();
+    closePlayer();
+  }
 });
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)setTab(b.dataset.t)});
 $('q').addEventListener('input',e=>{S.q=e.target.value;applyFilter(true)});
