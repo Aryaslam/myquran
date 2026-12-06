@@ -218,6 +218,8 @@ function applyFilter(anim){
       ok = true;
     } else if (S.tab === 'dl') {
       ok = isDone(s.id);
+    } else if (S.tab === 'fav') {
+      ok = S.book.has(s.id);
     } else if (S.tab === 'downloading') {
       ok = S.dl.has(s.id) && S.dl.get(s.id).p < 100;
     }
@@ -229,6 +231,8 @@ function applyFilter(anim){
   const anyDownloading=[...S.dl.values()].some(d=>d.p<100);
   if (S.tab === 'dl') {
     empty.textContent = !anyDl ? 'Belum ada surah yang diunduh. Buka sebuah surah lalu tekan tombol unduh di player.' : 'Surah tidak ditemukan.';
+  } else if (S.tab === 'fav') {
+    empty.textContent = S.book.size === 0 ? 'Belum ada surah favorit. Tekan ikon bintang di kartu atau player untuk menambah favorit.' : 'Surah tidak ditemukan.';
   } else if (S.tab === 'downloading') {
     empty.textContent = !anyDownloading ? 'Tidak ada unduhan aktif.' : 'Surah tidak ditemukan.';
   } else {
@@ -247,6 +251,7 @@ function setTab(t){
   S.tab=t;$('tabs').dataset.tab=t;
   $('tabAll').classList.toggle('on',t==='all');
   $('tabDl').classList.toggle('on',t==='dl');
+  $('tabFav').classList.toggle('on',t==='fav');
   $('tabDownloading').classList.toggle('on',t==='downloading');
   applyFilter(true);
 }
@@ -254,14 +259,22 @@ function setTab(t){
 function updateTabBadges() {
   const downloadedCount = [...S.dl.values()].filter(d => d.p >= 100).length;
   const downloadingCount = [...S.dl.values()].filter(d => d.p < 100).length;
+  const favoriteCount = S.book.size;
   
   const dlCountEl = $('dlCount');
   const downloadingCountEl = $('downloadingCount');
   const downloadingTab = $('tabDownloading');
+  const favCountEl = $('favCount');
+  const favTab = $('tabFav');
   
   if (dlCountEl) {
     dlCountEl.textContent = downloadedCount;
     dlCountEl.style.display = downloadedCount > 0 ? 'inline-block' : 'none';
+  }
+  
+  if (favCountEl) {
+    favCountEl.textContent = favoriteCount;
+    favCountEl.style.display = favoriteCount > 0 ? 'inline-block' : 'none';
   }
   
   if (downloadingCountEl && downloadingTab) {
@@ -773,7 +786,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&
 $('q').addEventListener('input',e=>{S.q=e.target.value;applyFilter(true)});
 $('mOpen').onclick=()=>openPlayer(false);
 $('mLyr').onclick=()=>openPlayer(true);
-$('mBook').onclick=()=>{const id=SURAH[S.cur].id;S.book.has(id)?S.book.delete(id):S.book.add(id);ui()};
+$('mBook').onclick=()=>{const id=SURAH[S.cur].id;S.book.has(id)?S.book.delete(id):S.book.add(id);try{localStorage.setItem('myquran.fav',JSON.stringify([...S.book]))}catch{};ui()};
 $('pBook').onclick=$('mBook').onclick;
 $('mPlay').onclick=toggle;$('pPlay').onclick=toggle;
 $('pPrev').onclick=prev;$('pNext').onclick=next;
@@ -847,6 +860,18 @@ $('mLyr').innerHTML=ic('lyr');
 $('pLyr').innerHTML=ic('lyr');
 $('pPrev').innerHTML=ic('prev');
 $('pNext').innerHTML=ic('next');
+
+// Load favorites from localStorage
+try {
+  const favData = localStorage.getItem('myquran.fav');
+  if (favData) {
+    const favArray = JSON.parse(favData);
+    if (Array.isArray(favArray)) {
+      favArray.forEach(id => S.book.add(id));
+    }
+  }
+} catch {}
+
 stackInit();
 applyFilter(false);
 ui();
