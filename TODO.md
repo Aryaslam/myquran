@@ -12,7 +12,6 @@
 
 * [x] UI daftar 114 surah (nomor, nama Latin, Arab, arti, jumlah ayat)
 * [x] Ambil daftar surah dari equran.id, cache lokal
-* [ ] Tambah Makkiyah atau Madaniyah di kartu (field `tempatTurun`)
 * [x] UI klik kartu, player muncul
 * [x] Audio sungguhan: elemen audio HTML5 dari URL MP3Quran, bukan timer simulasi
 * [x] UI mini player dan full player (play, pause, prev, next, seek, waktu)
@@ -35,6 +34,7 @@
 * [ ] Simpan favorit lokal, bertahan setelah app ditutup
 * [x] UI halaman Downloaded Audio dan state kosong
 * [x] Putar dari file lokal saat surah sudah terunduh
+* [ ] Settings berbentuk popup di tengah layar yang berisi Appearance (Theme: Dark/Light/System) | System (Autoopen on startup: on/off) | Storage (Bar storage yang sudah dipakai myquran dengan yang masih free di device, Tombol delete all downloaded surat, Tombol delete cache)
 
 ## M3: Lyrics sync, deskripsi, offline, shortcut
 

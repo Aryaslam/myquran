@@ -170,7 +170,7 @@ const els=SURAH.map((s,i)=>{
   const d=document.createElement('div');
   d.className='card';d.dataset.i=i;
   const desc = s.a; // using Arabic name as placeholder for description
-    d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div><div class="card-desc"><div class="card-desc-header"><span class="card-desc-title">${s.n} (${s.a})</span><span class="card-desc-sub">${s.m} · Surah ${s.id}</span></div><div class="card-desc-meta"><div class="meta-row"><span class="meta-label">Arti</span><span class="meta-value">${s.m}</span></div><div class="meta-row"><span class="meta-label">Turun</span><span class="meta-value">${s.id <= 86 ? 'Mekah' : 'Madinah'}</span></div><div class="meta-row"><span class="meta-label">Ayat</span><span class="meta-value">${s.c}</span></div><div class="meta-row"><span class="meta-label">Nomor</span><span class="meta-value">${s.id}</span></div></div><div class="card-desc-text">Surah ${s.n} (${s.a}) terdiri dari ${s.c} ayat. ${s.m}.</div><div class="card-desc-close">${ic('chev')} Tutup</div></div>`;
+    d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div><div class="card-desc-wrapper"><div class="card-desc"><div class="card-desc-header"><span class="card-desc-title">${s.n} (${s.a})</span><span class="card-desc-sub">${s.m} · Surah ${s.id}</span></div><div class="card-desc-meta"><div class="meta-row"><span class="meta-label">Arti</span><span class="meta-value">${s.m}</span></div><div class="meta-row"><span class="meta-label">Turun</span><span class="meta-value">${s.id <= 86 ? 'Mekah' : 'Madinah'}</span></div><div class="meta-row"><span class="meta-label">Ayat</span><span class="meta-value">${s.c}</span></div><div class="meta-row"><span class="meta-label">Nomor</span><span class="meta-value">${s.id}</span></div></div><div class="card-desc-text">Surah ${s.n} (${s.a}) terdiri dari ${s.c} ayat. ${s.m}.</div><div class="card-desc-close">${ic('chev')} Tutup</div></div></div>`;
   list.appendChild(d);return d;
 });
 
@@ -565,6 +565,10 @@ async function startDl(id) {
 /* events */
 list.addEventListener('click',e=>{
   if(collapsed){expand(true);return}
+  // Ignore clicks on interactive elements inside card (close button, etc.)
+  if(e.target.closest('.card-desc-close') || e.target.closest('.card-desc')){
+    return;
+  }
   const c=e.target.closest('.card');if(!c)return;
   const i=+c.dataset.i;
   if(i===S.cur)toggle();else play(i);
@@ -586,6 +590,9 @@ function showContextMenu(x,y){
   let top=Math.min(y, vh-rect.height-16);
   ctxMenu.style.left=left+'px';
   ctxMenu.style.top=top+'px';
+  // Reset animation by forcing reflow
+  ctxMenu.classList.remove('show');
+  ctxMenu.offsetHeight; // force reflow
   ctxMenu.classList.add('show');
   
   // Update play/pause icon

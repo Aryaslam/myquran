@@ -444,3 +444,16 @@ body.search-stuck .glass-backdrop {
 .card-desc-close:hover {
   opacity: 0.7;
 }
+
+/* Smooth description expansion using grid-template-rows */
+.card-desc-wrapper {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height .35s var(--ease), opacity .3s var(--ease);
+  opacity: 0;
+}
+
+.card.expanded .card-desc-wrapper {
+  max-height: 500px; /* enough for any description */
+  opacity: 1;
+}
