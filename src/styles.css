@@ -41,13 +41,16 @@ body.offline .net .dot{background:#d0524a}
 h1{text-align:center;font-size:clamp(34px,6vw,52px);font-weight:400;letter-spacing:-.03em;line-height:1.1}
 h1 b{font-weight:800}
 .sub{text-align:center;margin-top:12px;font-size:14px;font-weight:500;color:var(--mute)}
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;width:260px;margin:28px auto 16px;padding:4px;border-radius:999px;background:rgba(15,90,99,.09)}
-.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--teal);transition:transform .6s var(--ease)}
-.tabs[data-tab=dl]::before{transform:translateX(100%)}
-.tabs button{position:relative;z-index:1;height:36px;font-size:14px;font-weight:600;color:var(--teal);transition:color .35s var(--ease)}
+.tabs{position:relative;display:flex;align-items:center;gap:4px;width:auto;min-width:200px;max-width:100%;margin:28px auto 16px;padding:4px;border-radius:999px;background:rgba(15,90,99,.09)}
+.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;height:calc(100% - 8px);border-radius:999px;background:var(--teal);transition:transform .6s var(--ease), width .6s var(--ease)}
+.tabs[data-tab=all]::before{transform:translateX(0);width:calc(50% - 4px)}
+.tabs[data-tab=dl]::before{transform:translateX(calc(50% + 4px));width:calc(50% - 4px)}
+.tabs[data-tab=downloading]::before{transform:translateX(calc(100% + 8px));width:calc(33.33% - 4px)}
+.tabs button{position:relative;z-index:1;height:36px;font-size:14px;font-weight:600;color:var(--teal);transition:color .35s var(--ease);flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
 .tabs button.on{color:#fff}
 .tabs button:disabled{opacity:.4;cursor:not-allowed}
-.cnt{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:var(--gold);color:var(--ink);font-size:11px;line-height:18px}
+.tabs button[hidden]{display:none}
+.cnt{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:var(--gold);color:var(--ink);font-size:11px;line-height:18px;flex-shrink:0}
 
 /* STICKY SEARCH */
 .search {

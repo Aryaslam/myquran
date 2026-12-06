@@ -251,6 +251,31 @@ function setTab(t){
   applyFilter(true);
 }
 
+function updateTabBadges() {
+  const downloadedCount = [...S.dl.values()].filter(d => d.p >= 100).length;
+  const downloadingCount = [...S.dl.values()].filter(d => d.p < 100).length;
+  
+  const dlCountEl = $('dlCount');
+  const downloadingCountEl = $('downloadingCount');
+  const downloadingTab = $('tabDownloading');
+  
+  if (dlCountEl) {
+    dlCountEl.textContent = downloadedCount;
+    dlCountEl.style.display = downloadedCount > 0 ? 'inline-block' : 'none';
+  }
+  
+  if (downloadingCountEl && downloadingTab) {
+    downloadingCountEl.textContent = downloadingCount;
+    downloadingCountEl.style.display = downloadingCount > 0 ? 'inline-block' : 'none';
+    downloadingTab.hidden = downloadingCount === 0;
+    
+    // If current tab is downloading but no active downloads, switch to 'all'
+    if (S.tab === 'downloading' && downloadingCount === 0) {
+      setTab('all');
+    }
+  }
+}
+
 /* lyrics data */
 function buildLinesFromData(s, suratData, timingData) {
   // Default fallback: no timing, just verses with translation
@@ -530,7 +555,6 @@ function ui(){
   $('mPrev').innerHTML=ic('prev');
   $('mNext').innerHTML=ic('next');
   $('mVol').innerHTML=ic(muted?'volMuted':'vol');
-  $('tabDl').innerHTML='Terunduh'+((n=>n?` <span class="cnt">${n}</span>`:'')([...S.dl.values()].filter(d=>d.p>=100).length));
   els.forEach((e,i)=>{
     e.classList.toggle('playing',i===S.cur);
     e.classList.toggle('paused',i===S.cur&&!S.playing);
@@ -547,6 +571,7 @@ function ui(){
   const d=S.dl.get(s.id);
   $('pDl').innerHTML=!d?ic('down'):d.p<100?`<span>${d.p}%</span>`:ic('check');
   $('pDl').classList.toggle('on',!!d&&d.p>=100);
+  updateTabBadges();
 }
 function setLyr(on){
   S.lyr=on;stage.classList.toggle('lyr',on);
@@ -583,9 +608,10 @@ async function startDl(id) {
       showError('Gagal mengunduh surah. Coba lagi.');
     }
   } finally {
-    updateDownloadingPanel();
+      updateDownloadingPanel();
+      updateTabBadges();
+    }
   }
-}
 
 /* events */
 list.addEventListener('click',e=>{
