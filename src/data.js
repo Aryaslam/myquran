@@ -2,7 +2,11 @@ import { CFG } from './config.js';
 import { fetch } from '@tauri-apps/plugin-http';
 import { appDataDir, join } from '@tauri-apps/api/path';
 import { convertFileSrc } from '@tauri-apps/api/core';
+<<<<<<< HEAD
+import { readDir, exists, mkdir, open, writeTextFile, rename } from '@tauri-apps/plugin-fs';
+=======
 import { readDir, exists, mkdir, open, writeTextFile, rename, readTextFile } from '@tauri-apps/plugin-fs';
+>>>>>>> origin/main
 
 const pad3 = (n) => String(n).padStart(3, '0');
 
@@ -29,6 +33,8 @@ export async function localAudioSrc(id) {
   const base = await appDataDir();
   const path = await join(base, 'surah', pad3(id), 'audio.mp3');
   return convertFileSrc(path);
+<<<<<<< HEAD
+=======
 }
 
 export async function loadLocalSurahData(id) {
@@ -68,6 +74,7 @@ export async function fetchRemoteSurahData(id) {
   } catch (e) {}
 
   return { surat: suratData, timing: timingData };
+>>>>>>> origin/main
 }
 
 export async function scanDownloaded() {
