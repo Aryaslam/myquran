@@ -921,6 +921,7 @@ function formatBytes(bytes) {
 // Settings event listeners
 $('settingsClose').onclick = closeSettings;
 $('settingsOverlay').onclick = (e) => { if (e.target === $('settingsOverlay')) closeSettings(); };
+$('settingsButton').onclick = openSettings;
 
 $('themeSelect').onchange = () => {
   settings.theme = $('themeSelect').value;
