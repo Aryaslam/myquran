@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
+<div class="glass-backdrop"></div>
 <div class="bg"></div>
 <button class="net" id="net" title="Simulasi koneksi"><i class="dot"></i><span id="netTxt">Online</span></button>
 <div class="banner" id="banner"></div>
@@ -22,9 +23,11 @@
     <button class="on" data-t="all" id="tabAll">Semua</button>
     <button data-t="dl" id="tabDl">Terunduh</button>
   </div>
-  <div class="search rise" style="--r:3">
-    <input id="q" type="text" placeholder="Cari surah, nomor, atau arti" autocomplete="off">
-    <span id="searchIc"></span>
+  <div class="search" id="search-wrapper">
+      <input id="q" type="text"
+          placeholder="Cari surah, nomor, atau arti"
+          autocomplete="off">
+      <span id="searchIc" class="ic"></span>
   </div>
   <div class="rise" style="--r:4">
     <div class="list collapsed" id="list"></div>

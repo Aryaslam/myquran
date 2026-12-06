@@ -686,3 +686,36 @@ window.addEventListener('offline', () => {
     }
   }
 });
+
+// Sticky search + glass backdrop
+
+const searchWrapper = $('search-wrapper');
+
+if (searchWrapper) {
+    const stickyTop = 50;
+    let ticking = false;
+
+    function updateStickySearch() {
+        const stuck =
+            searchWrapper.getBoundingClientRect().top <= stickyTop + 1;
+
+        searchWrapper.classList.toggle('sticky-blur', stuck);
+        document.body.classList.toggle('search-stuck', stuck);
+    }
+
+    function onScroll() {
+        if (ticking) return;
+
+        ticking = true;
+
+        requestAnimationFrame(() => {
+            updateStickySearch();
+            ticking = false;
+        });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+
+    updateStickySearch();
+}
