@@ -150,8 +150,8 @@ const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%6
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const norm=s=>String(s).toLowerCase().replace(/[\u064b-\u065f\u0670]/g,'').replace(/[^a-z0-9\u0600-\u06ff]/g,'');
 
-const S={cur:-1,t:0,dur:0,playing:false,lines:[],book:new Set(),dl:new Map(),offline:false,tab:'all',q:'',lyr:false,idx:-1,drag:false,last:performance.now()};
-const list=$('list'),hint=$('hint'),empty=$('empty'),lyIn=$('lyIn'),lyrics=$('lyrics'),stage=$('stage'),player=$('player'),mini=$('mini'),seek=$('seek');
+const S={cur:-1,t:0,dur:0,playing:false,lines:[],book:new Set(),dl:new Map(),offline:false,tab:'all',q:'',lyr:false,idx:-1,drag:false,last:performance.now(),ctxTarget:-1,expandedCard:-1};
+const list=$('list'),hint=$('hint'),empty=$('empty'),lyIn=$('lyIn'),lyrics=$('lyrics'),stage=$('stage'),player=$('player'),mini=$('mini'),seek=$('seek'),ctxMenu=$('contextMenu'),ctxPlayIcon=$('ctxPlayIcon');
 let collapsed=true,settled=false;
 
 // Audio element
@@ -168,7 +168,8 @@ audio.volume = volume;
 const els=SURAH.map((s,i)=>{
   const d=document.createElement('div');
   d.className='card';d.dataset.i=i;
-  d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div>`;
+  const desc = s.a; // using Arabic name as placeholder for description
+  d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div><div class="card-desc"><div class="card-desc-text">Surah ${s.n} (${s.a}) consists of ${s.c} ayat. ${s.m}.</div><div class="card-desc-close">${ic('chev')} Tutup</div></div>`;
   list.appendChild(d);return d;
 });
 
@@ -553,6 +554,92 @@ list.addEventListener('click',e=>{
   const c=e.target.closest('.card');if(!c)return;
   const i=+c.dataset.i;
   if(i===S.cur)toggle();else play(i);
+});
+
+// Context menu event
+list.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const c=e.target.closest('.card');if(!c)return;
+  const i=+c.dataset.i;
+  S.ctxTarget=i;
+  showContextMenu(e.clientX, e.clientY);
+});
+
+function showContextMenu(x,y){
+  const rect=ctxMenu.getBoundingClientRect();
+  const vw=window.innerWidth, vh=window.innerHeight;
+  let left=Math.min(x, vw-rect.width-16);
+  let top=Math.min(y, vh-rect.height-16);
+  ctxMenu.style.left=left+'px';
+  ctxMenu.style.top=top+'px';
+  ctxMenu.classList.add('show');
+  
+  // Update play/pause icon
+  const s=SURAH[S.ctxTarget];
+  const isPlaying=S.cur===S.ctxTarget && S.playing;
+  ctxPlayIcon.innerHTML=ic(isPlaying?'pause':'play');
+  ctxMenu.querySelector('[data-action="play"] .context-menu-label').textContent=isPlaying?'Jeda':'Putar';
+}
+
+function hideContextMenu(){
+  ctxMenu.classList.remove('show');
+  S.ctxTarget=-1;
+}
+
+ctxMenu.addEventListener('click',e=>{
+  const item=e.target.closest('.context-menu-item'); if(!item) return;
+  const action=item.dataset.action;
+  const targetIdx=S.ctxTarget;
+  hideContextMenu();
+  
+  if(action==='play'){
+    if(S.cur===targetIdx && S.playing) toggle(); else play(targetIdx);
+  }else if(action==='download'){
+    if(targetIdx>=0) startDl(SURAH[targetIdx].id);
+  }else if(action==='description'){
+    toggleDescription(targetIdx);
+  }
+});
+
+function toggleDescription(idx){
+  if(S.expandedCard===idx){
+    collapseDescription();
+    return;
+  }
+  collapseDescription();
+  S.expandedCard=idx;
+  const card=els[idx];
+  if(card){
+    card.classList.add('expanded');
+    // Scroll into view if needed
+    card.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+
+function collapseDescription(){
+  if(S.expandedCard===-1) return;
+  const card=els[S.expandedCard];
+  if(card) card.classList.remove('expanded');
+  S.expandedCard=-1;
+}
+
+// Close context menu on outside click or Escape
+document.addEventListener('click',e=>{
+  if(!ctxMenu.contains(e.target) && !e.target.closest('.card')){
+    hideContextMenu();
+  }
+  // Handle description close button
+  const closeBtn=e.target.closest('.card-desc-close');
+  if(closeBtn){
+    collapseDescription();
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    hideContextMenu();
+    closePlayer();
+  }
 });
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)setTab(b.dataset.t)});
 $('q').addEventListener('input',e=>{S.q=e.target.value;applyFilter(true)});
