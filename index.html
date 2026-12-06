@@ -22,12 +22,21 @@
   <div class="tabs rise" id="tabs" data-tab="all" style="--r:2">
     <button class="on" data-t="all" id="tabAll">Semua</button>
     <button data-t="dl" id="tabDl">Terunduh</button>
+    <button data-t="downloading" id="tabDownloading">Mengunduh</button>
   </div>
   <div class="search" id="search-wrapper">
       <input id="q" type="text"
           placeholder="Cari surah, nomor, atau arti"
           autocomplete="off">
       <span id="searchIc" class="ic"></span>
+  </div>
+  <!-- Active Downloads Panel -->
+  <div class="downloading-panel" id="downloadingPanel" hidden>
+    <div class="downloading-header">
+      <span>Mengunduh</span>
+      <button class="downloading-close" id="downloadingClose">${ic('chev')}</button>
+    </div>
+    <div class="downloading-list" id="downloadingList"></div>
   </div>
   <div class="rise" style="--r:4">
     <div class="list collapsed" id="list"></div>

@@ -213,12 +213,27 @@ const isDone=id=>(S.dl.get(id)||{p:0}).p>=100;
 function applyFilter(anim){
   const q=norm(S.q);let vis=0;
   SURAH.forEach((s,i)=>{
-    const ok=(S.tab==='all'||isDone(s.id))&&(!q||norm(s.n).includes(q)||norm(s.m).includes(q)||norm(s.a).includes(q)||String(s.id)===q);
+    let ok = false;
+    if (S.tab === 'all') {
+      ok = true;
+    } else if (S.tab === 'dl') {
+      ok = isDone(s.id);
+    } else if (S.tab === 'downloading') {
+      ok = S.dl.has(s.id) && S.dl.get(s.id).p < 100;
+    }
+    ok = ok && (!q||norm(s.n).includes(q)||norm(s.m).includes(q)||norm(s.a).includes(q)||String(s.id)===q);
     els[i].hidden=!ok;
     if(ok){els[i].style.setProperty('--e',Math.min(vis,12));vis++}
   });
   const anyDl=[...S.dl.values()].some(d=>d.p>=100);
-  empty.textContent=(S.tab==='dl'&&!anyDl)?'Belum ada surah yang diunduh. Buka sebuah surah lalu tekan tombol unduh di player.':'Surah tidak ditemukan.';
+  const anyDownloading=[...S.dl.values()].some(d=>d.p<100);
+  if (S.tab === 'dl') {
+    empty.textContent = !anyDl ? 'Belum ada surah yang diunduh. Buka sebuah surah lalu tekan tombol unduh di player.' : 'Surah tidak ditemukan.';
+  } else if (S.tab === 'downloading') {
+    empty.textContent = !anyDownloading ? 'Tidak ada unduhan aktif.' : 'Surah tidak ditemukan.';
+  } else {
+    empty.textContent = 'Surah tidak ditemukan.';
+  }
   empty.classList.toggle('show',vis===0);
   if(anim&&collapsed)expand(false);
   if(anim&&settled){
@@ -230,7 +245,9 @@ function applyFilter(anim){
 function setTab(t){
   if(t===S.tab)return;
   S.tab=t;$('tabs').dataset.tab=t;
-  $('tabAll').classList.toggle('on',t==='all');$('tabDl').classList.toggle('on',t==='dl');
+  $('tabAll').classList.toggle('on',t==='all');
+  $('tabDl').classList.toggle('on',t==='dl');
+  $('tabDownloading').classList.toggle('on',t==='downloading');
   applyFilter(true);
 }
 
@@ -545,20 +562,28 @@ function openPlayer(withLyr){
 function closePlayer(){player.classList.remove('open');player.setAttribute('aria-hidden','true')}
 async function startDl(id) {
   if (S.dl.has(id)) return;
-  S.dl.set(id, { p: 0 });
+  const controller = new AbortController();
+  S.dl.set(id, { p: 0, controller });
   ui();
+  updateDownloadingPanel();
   try {
     await downloadSurah(id, (p) => {
       const d = S.dl.get(id);
-      if (d) { d.p = p; ui(); }
-    });
+      if (d) { d.p = p; ui(); updateDownloadingPanel(); }
+    }, controller.signal);
     const d = S.dl.get(id);
     if (d) { d.p = 100; }
     applyFilter(false);
   } catch (e) {
-    S.dl.delete(id);
-    ui();
-    showError('Gagal mengunduh surah. Coba lagi.');
+    if (e.message === 'Download cancelled') {
+      showError('Unduhan dibatalkan.');
+    } else {
+      S.dl.delete(id);
+      ui();
+      showError('Gagal mengunduh surah. Coba lagi.');
+    }
+  } finally {
+    updateDownloadingPanel();
   }
 }
 
@@ -654,6 +679,50 @@ function collapseDescription(){
   S.expandedCard=-1;
 }
 
+/* Active Downloads Panel */
+function updateDownloadingPanel() {
+  const panel = $('downloadingPanel');
+  const list = $('downloadingList');
+  const downloadingEntries = [];
+  S.dl.forEach((d, id) => {
+    if (d.p < 100) {
+      const surah = SURAH.find(s => s.id === id);
+      if (surah) downloadingEntries.push({ id, p: d.p, name: surah.n });
+    }
+  });
+  
+  if (downloadingEntries.length > 0) {
+    panel.hidden = false;
+    list.innerHTML = downloadingEntries.map(entry => `
+      <div class="downloading-item" data-id="${entry.id}">
+        <div class="downloading-info">
+          <div class="downloading-name">${entry.name} (${entry.id})</div>
+          <div class="downloading-progress-bar">
+            <div class="downloading-progress-fill" style="width: ${entry.p}%"></div>
+          </div>
+        </div>
+        <span class="downloading-status">${entry.p}%</span>
+        <button class="downloading-cancel" data-id="${entry.id}" title="Batalkan">${ic('close')}</button>
+      </div>
+    `).join('');
+    
+    // Add cancel event listeners
+    list.querySelectorAll('.downloading-cancel').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const id = +btn.dataset.id;
+        const d = S.dl.get(id);
+        if (d && d.controller) {
+          d.controller.abort();
+        }
+      };
+    });
+  } else {
+    panel.hidden = true;
+    list.innerHTML = '';
+  }
+}
+
 // Close context menu on outside click or Escape
 document.addEventListener('click',e=>{
   // Handle description close button - stop propagation to prevent triggering card click
@@ -696,6 +765,8 @@ $('trTog').onclick=()=>{
   const t0=performance.now();
   (function f(){placeLyrics();if(performance.now()-t0<700)requestAnimationFrame(f)})();
 };
+// Downloading panel close
+$('downloadingClose').onclick=()=>{};
 lyIn.addEventListener('click',e=>{
   const l=e.target.closest('.ly');if(!l)return;
   const lineIdx = +l.dataset.i;

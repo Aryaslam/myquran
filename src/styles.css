@@ -445,7 +445,7 @@ body.search-stuck .glass-backdrop {
   opacity: 0.7;
 }
 
-/* Smooth description expansion using grid-template-rows */
+/* Smooth description expansion using max-height */
 .card-desc-wrapper {
   overflow: hidden;
   max-height: 0;
@@ -456,4 +456,144 @@ body.search-stuck .glass-backdrop {
 .card.expanded .card-desc-wrapper {
   max-height: 500px; /* enough for any description */
   opacity: 1;
+}
+
+/* Active Downloads Panel */
+.downloading-panel {
+  position: sticky;
+  top: 50px;
+  z-index: 10;
+  background: rgba(245, 247, 248, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(15, 90, 99, 0.1);
+  border-radius: 0 0 16px 16px;
+  padding: 0;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(15, 90, 99, 0.08);
+  animation: slideDown .3s var(--ease);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.downloading-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.downloading-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--mute);
+  padding: 4px;
+  border-radius: 8px;
+  transition: background .2s, color .2s;
+}
+
+.downloading-close:hover {
+  background: rgba(15, 90, 99, 0.1);
+  color: var(--teal);
+}
+
+.downloading-list {
+  padding: 0 16px 16px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.downloading-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 6px rgba(15, 90, 99, 0.06);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.downloading-item:hover {
+  transform: translateX(2px);
+  box-shadow: 0 4px 12px rgba(15, 90, 99, 0.1);
+}
+
+.downloading-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.downloading-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.downloading-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(15, 90, 99, 0.15);
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.downloading-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--gold));
+  border-radius: 2px;
+  transition: width .3s var(--ease);
+}
+
+.downloading-status {
+  font-size: 11px;
+  color: var(--mute);
+  margin-left: 12px;
+  white-space: nowrap;
+}
+
+.downloading-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--mute);
+  padding: 6px;
+  border-radius: 8px;
+  transition: background .2s, color .2s;
+  flex-shrink: 0;
+}
+
+.downloading-cancel:hover {
+  background: rgba(220, 52, 42, 0.1);
+  color: #dc342a;
+}
+
+.downloading-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+/* Tab for downloading */
+.tabs button[data-t="downloading"] {
+  color: var(--teal);
+}
+
+.tabs button[data-t="downloading"].on {
+  color: #fff;
+}
+
+.tabs[data-tab="downloading"]::before {
+  background: var(--gold);
 }
