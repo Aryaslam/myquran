@@ -290,42 +290,53 @@ async function play(i) {
   }
 
   audio.src = src;
-  audio.currentTime = 0;
+    audio.currentTime = 0;
 
-  const handlePlay = () => {
-    if (token !== playToken) return;
-    S.playing = true;
-    ui();
-  };
-  const handlePause = () => {
-    if (token !== playToken) return;
-    S.playing = false;
-    ui();
-  };
-  const handleEnded = () => {
-    if (token !== playToken) return;
-    next();
-  };
-  const handleError = () => {
-    if (token !== playToken) return;
-    const err = audio.error;
-    let msg = 'Terjadi kesalahan saat memutar audio.';
-    if (err) {
-      if (err.code === 4) msg = 'Audio surah ini tidak ditemukan di server.';
-      else if (err.code === 2) msg = 'Koneksi terputus. Buka tab Terunduh untuk memutar surah offline.';
-    }
-    audio.pause();
-    S.playing = false;
-    ui();
-    showError(msg);
-  };
-  const handleLoadedMeta = () => {
-    if (token !== playToken) return;
-    S.dur = audio.duration || S.dur;
-    const ratio = S.dur / (b.dur || 1);
-    S.lines.forEach(l => { l.s *= ratio; l.e *= ratio; });
-    uiProg();
-  };
+    let errorHandled = false;
+    const handlePlay = () => {
+      if (token !== playToken) return;
+      S.playing = true;
+      ui();
+    };
+    const handlePause = () => {
+      if (token !== playToken) return;
+      S.playing = false;
+      ui();
+    };
+    const handleEnded = () => {
+      if (token !== playToken) return;
+      next();
+    };
+    const handleError = async () => {
+      if (token !== playToken || errorHandled) return;
+      const err = audio.error;
+      let msg = 'Terjadi kesalahan saat memutar audio.';
+      if (err) {
+        if (err.code === 4) msg = 'Audio surah ini tidak ditemukan di server.';
+        else if (err.code === 2) msg = 'Koneksi terputus. Buka tab Terunduh untuk memutar surah offline.';
+      }
+      // If local playback fails, try remote fallback
+      if (downloaded && !S.offline && navigator.onLine) {
+        errorHandled = true;
+        audio.src = await remoteUrl(s.id);
+        audio.currentTime = 0;
+        try {
+          await audio.play();
+        } catch (e) {
+          if (e.name !== 'AbortError') showError('Gagal memutar audio offline dan streaming.');
+        }
+        return;
+      }
+      audio.pause();
+      S.playing = false;
+      ui();
+      showError(msg);
+    };
+    const handleLoadedMeta = () => {
+      if (token !== playToken) return;
+      S.dur = audio.duration || S.dur;
+      uiProg();
+    };
   const handleWaiting = () => {
     if (token !== playToken) return;
     $('mPlay').classList.add('buf');
@@ -540,7 +551,10 @@ $('mLyr').innerHTML=ic('lyr');
 $('pLyr').innerHTML=ic('lyr');
 $('pPrev').innerHTML=ic('prev');
 $('pNext').innerHTML=ic('next');
-scanDownloaded().then(ids => { ids.forEach(id => S.dl.set(id, {p:100})); applyFilter(false); ui(); });
+stackInit();
+applyFilter(false);
+ui();
+scanDownloaded().then(ids => { ids.forEach(id => S.dl.set(id, {p:100})); applyFilter(false); ui(); }).catch(()=>{});
 requestAnimationFrame(tick);
 
 // Volume controls
@@ -594,3 +608,58 @@ window.addEventListener('offline', () => {
     }
   }
 });
+
+
+// Sticky search bar + independent full-width glass backdrop
+
+const searchWrapper = $('search-wrapper');
+
+if (searchWrapper) {
+
+    // Create independent backdrop layer
+    let glass = $('sticky-glass');
+
+    if (!glass) {
+        glass = document.createElement('div');
+
+        glass.className = 'sticky-glass';
+        glass.id = 'sticky-glass';
+
+        glass.setAttribute('aria-hidden', 'true');
+
+        document.body.appendChild(glass);
+    }
+
+    const stickyTop = 50;
+    let ticking = false;
+
+    function updateStickySearch() {
+        const isStuck =
+            searchWrapper.getBoundingClientRect().top <= stickyTop + 1;
+
+        searchWrapper.classList.toggle('sticky-blur', isStuck);
+
+        document.body.classList.toggle('search-stuck', isStuck);
+    }
+
+    function onScroll() {
+        if (ticking) return;
+
+        ticking = true;
+
+        requestAnimationFrame(() => {
+            updateStickySearch();
+            ticking = false;
+        });
+    }
+
+    window.addEventListener('scroll', onScroll, {
+        passive: true
+    });
+
+    window.addEventListener('resize', onScroll, {
+        passive: true
+    });
+
+    updateStickySearch();
+}

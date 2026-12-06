@@ -1,6 +1,7 @@
 import { CFG } from './config.js';
 import { fetch } from '@tauri-apps/plugin-http';
 import { appDataDir, join } from '@tauri-apps/api/path';
+import { convertFileSrc } from '@tauri-apps/api/core';
 import { readDir, exists, mkdir, open, writeTextFile, rename } from '@tauri-apps/plugin-fs';
 
 const pad3 = (n) => String(n).padStart(3, '0');
@@ -27,7 +28,7 @@ export function remoteUrl(id) {
 export async function localAudioSrc(id) {
   const base = await appDataDir();
   const path = await join(base, 'surah', pad3(id), 'audio.mp3');
-  return `asset://localhost${path}`;
+  return convertFileSrc(path);
 }
 
 export async function scanDownloaded() {
