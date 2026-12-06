@@ -287,15 +287,15 @@ body.search-stuck .glass-backdrop {
   box-shadow: 0 12px 40px rgba(15, 90, 99, 0.2), 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 6px;
   opacity: 0;
-  transform: scale(0.95);
-  transition: opacity .18s ease, transform .18s ease;
+  transform: translateY(8px) scale(0.98);
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
   pointer-events: none;
 }
 
 .context-menu.show {
   display: block;
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(0) scale(1);
   pointer-events: auto;
 }
 
@@ -370,6 +370,56 @@ body.search-stuck .glass-backdrop {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.card-desc-header {
+  text-align: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card-desc-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.4;
+}
+
+.card-desc-sub {
+  display: block;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 2px;
+}
+
+.card-desc-meta {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 12px;
+  margin: 14px 0;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.meta-label {
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 500;
+}
+
+.meta-value {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+  text-align: right;
 }
 
 .card-desc-text {

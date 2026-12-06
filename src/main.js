@@ -138,6 +138,7 @@ const P={
  bookF:'<path d="M6 4h12v16.5l-6-4.5-6 4.5z" fill="currentColor"/>',
  lyr:'<path d="M4 6h16M4 12h16M4 18h9"/>',
  down:'<path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/>',
+ info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
  chev:'<path d="M6 9l6 6 6-6"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
@@ -169,7 +170,7 @@ const els=SURAH.map((s,i)=>{
   const d=document.createElement('div');
   d.className='card';d.dataset.i=i;
   const desc = s.a; // using Arabic name as placeholder for description
-  d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div><div class="card-desc"><div class="card-desc-text">Surah ${s.n} (${s.a}) consists of ${s.c} ayat. ${s.m}.</div><div class="card-desc-close">${ic('chev')} Tutup</div></div>`;
+    d.innerHTML=`<div class="in"><div class="num"><span>${s.id}</span></div><div class="tx"><div class="t1">${s.n}<span class="eq"><i></i><i></i><i></i></span></div><div class="t2">${s.m} · ${s.c} ayat</div></div><span class="chk">${ic('check')}</span><div class="ar ca" dir="rtl">${s.a}</div></div><div class="card-desc"><div class="card-desc-header"><span class="card-desc-title">${s.n} (${s.a})</span><span class="card-desc-sub">${s.m} · Surah ${s.id}</span></div><div class="card-desc-meta"><div class="meta-row"><span class="meta-label">Arti</span><span class="meta-value">${s.m}</span></div><div class="meta-row"><span class="meta-label">Turun</span><span class="meta-value">${s.id <= 86 ? 'Mekah' : 'Madinah'}</span></div><div class="meta-row"><span class="meta-label">Ayat</span><span class="meta-value">${s.c}</span></div><div class="meta-row"><span class="meta-label">Nomor</span><span class="meta-value">${s.id}</span></div></div><div class="card-desc-text">Surah ${s.n} (${s.a}) terdiri dari ${s.c} ayat. ${s.m}.</div><div class="card-desc-close">${ic('chev')} Tutup</div></div>`;
   list.appendChild(d);return d;
 });
 
@@ -441,7 +442,20 @@ async function play(i) {
 
 function toggle() {
   if (S.cur < 0) return;
-  if (S.playing) audio.pause(); else audio.play().catch(e => { if (e.name !== 'AbortError') showError('Terjadi kesalahan saat memutar audio.'); });
+  // Immediate UI update for responsive feel
+  const wasPlaying = S.playing;
+  S.playing = !S.playing;
+  ui();
+  
+  if (wasPlaying) {
+    audio.pause();
+  } else {
+    audio.play().catch(e => { 
+      S.playing = false;
+      ui();
+      if (e.name !== 'AbortError') showError('Terjadi kesalahan saat memutar audio.'); 
+    });
+  }
 }
 
 function next() {
@@ -593,7 +607,17 @@ ctxMenu.addEventListener('click',e=>{
   hideContextMenu();
   
   if(action==='play'){
-    if(S.cur===targetIdx && S.playing) toggle(); else play(targetIdx);
+    if(S.cur===targetIdx){
+      // Same surah - toggle play/pause
+      if(S.playing){
+        audio.pause();
+      }else{
+        audio.play().catch(e => { if (e.name !== 'AbortError') showError('Terjadi kesalahan saat memutar audio.'); });
+      }
+    }else{
+      // Different surah - load and play
+      play(targetIdx);
+    }
   }else if(action==='download'){
     if(targetIdx>=0) startDl(SURAH[targetIdx].id);
   }else if(action==='description'){
@@ -625,13 +649,15 @@ function collapseDescription(){
 
 // Close context menu on outside click or Escape
 document.addEventListener('click',e=>{
-  if(!ctxMenu.contains(e.target) && !e.target.closest('.card')){
-    hideContextMenu();
-  }
-  // Handle description close button
+  // Handle description close button - stop propagation to prevent triggering card click
   const closeBtn=e.target.closest('.card-desc-close');
   if(closeBtn){
+    e.stopPropagation();
     collapseDescription();
+    return;
+  }
+  if(!ctxMenu.contains(e.target) && !e.target.closest('.card')){
+    hideContextMenu();
   }
 });
 

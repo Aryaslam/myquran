@@ -2,31 +2,31 @@
 
 ## Setup
 
-* [ ] Init project Tauri, pilih frontend (vanilla JS atau Vite)
-* [ ] Konfigurasi CSP untuk `mp3quran.net`, `cdn.mp3quran.net`, `equran.id`
-* [ ] Modul config: base URL API, id qari default, pola URL mp3
-* [ ] Tes manual: `equran.id/api/v2/surat/1` (cek `deskripsi`), satu URL mp3 MP3Quran, satu response `ayat_timing`
-* [ ] Putuskan qari default (Alafasy atau Husary) dan bahasa UI
+* [x] Init project Tauri, pilih frontend (vanilla JS atau Vite)
+* [x] Konfigurasi CSP untuk `mp3quran.net`, `cdn.mp3quran.net`, `equran.id`
+* [x] Modul config: base URL API, id qari default, pola URL mp3
+* [x] Tes manual: `equran.id/api/v2/surat/1` (cek `deskripsi`), satu URL mp3 MP3Quran, satu response `ayat_timing`
+* [x] Putuskan qari default (Alafasy atau Husary) dan bahasa UI
 
 ## M1: Daftar surah, streaming, player
 
 * [x] UI daftar 114 surah (nomor, nama Latin, Arab, arti, jumlah ayat)
-* [ ] Ambil daftar surah dari equran.id, cache lokal
+* [x] Ambil daftar surah dari equran.id, cache lokal
 * [ ] Tambah Makkiyah atau Madaniyah di kartu (field `tempatTurun`)
 * [x] UI klik kartu, player muncul
-* [ ] Audio sungguhan: elemen audio HTML5 dari URL MP3Quran, bukan timer simulasi
+* [x] Audio sungguhan: elemen audio HTML5 dari URL MP3Quran, bukan timer simulasi
 * [x] UI mini player dan full player (play, pause, prev, next, seek, waktu)
-* [ ] Kontrol volume
-* [ ] Prev dan next di mini player
+* [x] Kontrol volume
+* [x] Prev dan next di mini player
 * [x] UI autoplay surah berikutnya
-* [ ] Handle buffering, error 404, dan koneksi putus saat streaming
+* [x] Handle buffering, error 404, dan koneksi putus saat streaming
 
 ## M2: Search, download, favorit, Downloaded Audio
 
 * [x] UI search lokal (nomor, Latin, Arab, arti)
 * [x] UI tombol download dengan progress
-* [ ] Download asli: simpan mp3, JSON timing, JSON teks dan deskripsi ke folder app data
-* [ ] Index metadata unduhan (SQLite atau JSON), simpan berdasarkan id surah
+* [x] Download asli: simpan mp3, JSON timing, JSON teks dan deskripsi ke folder app data
+* [x] Index metadata unduhan (SQLite atau JSON), simpan berdasarkan id surah
 * [ ] Cancel download, hapus unduhan, state error
 * [ ] Download terputus: file parsial tidak dianggap selesai
 * [x] UI tab Semua, Terunduh, badge jumlah
@@ -34,13 +34,13 @@
 * [x] UI tombol favorit
 * [ ] Simpan favorit lokal, bertahan setelah app ditutup
 * [x] UI halaman Downloaded Audio dan state kosong
-* [ ] Putar dari file lokal saat surah sudah terunduh
+* [x] Putar dari file lokal saat surah sudah terunduh
 
 ## M3: Lyrics sync, deskripsi, offline, shortcut
 
 * [x] UI lyrics view bergaya Spotify, toggle terjemahan, klik ayat untuk seek
-* [ ] Ambil timing dari `ayat_timing`, teks dan terjemahan dari equran.id
-* [ ] Abaikan ayat 0 saat highlight
+* [x] Ambil timing dari `ayat_timing`, teks dan terjemahan dari equran.id
+* [x] Abaikan ayat 0 saat highlight
 * [ ] Fallback tanpa highlight kalau timing tidak ada
 * [ ] Filter surah per qari (dua qari punya kurang dari 114 surah)
 * [ ] Panel deskripsi surah, render lewat sanitizer
@@ -50,6 +50,9 @@
 * [ ] Notifikasi saat online lagi, tanpa paksa pindah balik
 * [x] Shortcut spasi dan Esc
 * [ ] Pastikan spasi tidak aktif saat fokus di input (sudah di prototype, cek ulang di Tauri)
+* [ ] Delete audio yang udah ke-download
+* [ ] Tab khusus untuk melihat surat apa aja yang lagi didownload
+* [ ] Tab yang sama untuk manage seluruh surah yang sudah didownload (Memudahkan delete/favorit dengan multi select)
 
 ## M4: Packaging
 
